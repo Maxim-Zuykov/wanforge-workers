@@ -1,0 +1,66 @@
+{
+  "1": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "person_portrait.png"
+    }
+  },
+  "2": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "garment_reference.png"
+    }
+  },
+  "3": {
+    "class_type": "SAMModelLoader (segment anything)",
+    "inputs": {
+      "model_name": "sam_vit_b_01ec64.pth"
+    }
+  },
+  "4": {
+    "class_type": "GroundingDinoSAMSegment (segment anything)",
+    "inputs": {
+      "sam_model": [
+        "3",
+        0
+      ],
+      "image": [
+        "1",
+        0
+      ],
+      "prompt": "upper body garment, torso clothing",
+      "threshold": 0.3
+    }
+  },
+  "5": {
+    "class_type": "CatVTONWrapper",
+    "inputs": {
+      "person_image": [
+        "1",
+        0
+      ],
+      "garment_image": [
+        "2",
+        0
+      ],
+      "mask": [
+        "4",
+        1
+      ],
+      "steps": 30,
+      "guidance_scale": 2.5,
+      "seed": 109482,
+      "mixed_precision": "bf16"
+    }
+  },
+  "6": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": [
+        "5",
+        0
+      ],
+      "filename_prefix": "vton_catvton"
+    }
+  }
+}

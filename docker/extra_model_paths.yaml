@@ -1,0 +1,15 @@
+# Монтируем все веса с RunPod Network Volume без дублирования в контейнерном слое
+runpod_network_volume:
+  base_path: /runpod-volume/
+  is_default: true
+  diffusion_models: models/diffusion_models/
+  unet: models/diffusion_models/
+  text_encoders: models/text_encoders/
+  clip: models/text_encoders/
+  vae: models/vae/
+  loras: |
+    models/loras/
+    loras/
+  ultralytics_bbox: models/ultralytics/bbox/
+  sams: models/sams/
+  checkpoints: models/checkpoints/

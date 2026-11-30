@@ -1,0 +1,44 @@
+# Production Headless ComfyUI Worker (RTX 5090 Blackwell sm_120 / CUDA 12.8)
+FROM nvidia/cuda:12.8.0-devel-ubuntu22.04
+
+ENV DEBIAN_FRONTEND=noninteractive \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    HF_HUB_ENABLE_HF_TRANSFER=1 \
+    COMFY_DIR=/opt/ComfyUI
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    python3.11 python3.11-venv python3-pip git ffmpeg libgl1 libglib2.0-0 \
+    curl aria2 ca-certificates build-essential && \
+    rm -rf /var/lib/apt/lists/*
+
+RUN python3.11 -m venv /opt/venv
+ENV PATH="/opt/venv/bin:$PATH"
+
+# PyTorch + SageAttention / Triton для ускорения Wan 2.2 DiT
+RUN pip install --upgrade pip wheel && \
+    pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu128 && \
+    pip install xformers triton sageattention httpx boto3 hf-transfer accelerate bitsandbytes
+
+# Headless ComfyUI
+RUN git clone --depth=1 https://github.com/comfyanonymous/ComfyUI.git $COMFY_DIR && \
+    pip install -r $COMFY_DIR/requirements.txt
+
+# Custom nodes: WanVideoWrapper (Kijai), VideoHelperSuite, Impact Pack (FaceDetailer), SAM, Try-On
+WORKDIR $COMFY_DIR
+RUN git clone --depth=1 https://github.com/kijai/ComfyUI-WanVideoWrapper.git custom_nodes/ComfyUI-WanVideoWrapper && \
+    pip install -r custom_nodes/ComfyUI-WanVideoWrapper/requirements.txt && \
+    git clone --depth=1 https://github.com/Kosinkadink/ComfyUI-VideoHelperSuite.git custom_nodes/ComfyUI-VideoHelperSuite && \
+    pip install -r custom_nodes/ComfyUI-VideoHelperSuite/requirements.txt && \
+    git clone --depth=1 https://github.com/ltdrdata/ComfyUI-Impact-Pack.git custom_nodes/ComfyUI-Impact-Pack && \
+    pip install -r custom_nodes/ComfyUI-Impact-Pack/requirements.txt && \
+    git clone --depth=1 https://github.com/storyicon/comfyui_segment_anything.git custom_nodes/comfyui_segment_anything && \
+    git clone --depth=1 https://github.com/chflame163/ComfyUI_CatVTON_Wrapper.git custom_nodes/ComfyUI_CatVTON_Wrapper
+
+COPY docker/extra_model_paths.yaml $COMFY_DIR/extra_model_paths.yaml
+COPY worker/watchdog.py /opt/worker/watchdog.py
+COPY docker/start.sh /opt/start.sh
+RUN chmod +x /opt/start.sh
+
+EXPOSE 8188
+ENTRYPOINT ["/opt/start.sh"]

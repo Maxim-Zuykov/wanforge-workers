@@ -1,0 +1,23 @@
+# Musubi Tuner (kohya-ss) Dataset Config for Wan 2.2 Character LoRA
+[general]
+resolution = [832, 480]
+caption_extension = ".txt"
+batch_size = 1
+enable_bucket = true
+bucket_no_upscale = false
+
+[[datasets]]
+image_directory = "/tmp/lora_job/dataset"
+cache_directory = "/tmp/lora_job/cache"
+num_repeats = 4
+
+[training_defaults]
+trigger_word = "sks_char01"
+network_dim = 32
+network_alpha = 16
+max_train_steps = 1200
+learning_rate = 0.0002
+optimizer = "adamw8bit"
+mixed_precision = "bf16"
+fp8_base = true
+blocks_to_swap = 0
