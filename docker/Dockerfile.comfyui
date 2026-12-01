@@ -1,5 +1,5 @@
 # Production Headless ComfyUI Worker (RTX 5090 Blackwell sm_120 / CUDA 12.8)
-FROM nvidia/cuda:12.8.0-devel-ubuntu22.04
+FROM nvidia/cuda:13.0.3-cudnn-devel-ubuntu22.04
 
 ENV DEBIAN_FRONTEND=noninteractive \
     PYTHONUNBUFFERED=1 \
@@ -8,7 +8,7 @@ ENV DEBIAN_FRONTEND=noninteractive \
     COMFY_DIR=/opt/ComfyUI
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    python3.11 python3.11-venv python3-pip git ffmpeg libgl1 libglib2.0-0 \
+    python3.11 python3.11-dev python3.11-venv python3-pip git ffmpeg libgl1 libglib2.0-0 \
     curl aria2 ca-certificates build-essential && \
     rm -rf /var/lib/apt/lists/*
 
@@ -17,8 +17,9 @@ ENV PATH="/opt/venv/bin:$PATH"
 
 # PyTorch + SageAttention / Triton для ускорения Wan 2.2 DiT
 RUN pip install --upgrade pip wheel && \
-    pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu128 && \
-    pip install xformers triton sageattention httpx boto3 hf-transfer accelerate bitsandbytes
+    pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu130 && \
+    pip install triton sageattention timm httpx boto3 hf-transfer accelerate bitsandbytes && \
+    python3 -c "import torch; print('TORCH:', torch.__version__, 'CUDA:', torch.version.cuda); assert '13.' in (torch.version.cuda or '')"
 
 # Headless ComfyUI
 RUN git clone --depth=1 https://github.com/comfyanonymous/ComfyUI.git $COMFY_DIR && \

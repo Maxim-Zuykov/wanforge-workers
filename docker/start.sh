@@ -23,8 +23,7 @@ python3 main.py \
   --port "${COMFY_PORT}" \
   --disable-auto-launch \
   --output-directory "${VOLUME_ROOT}/output" \
-  --highvram \
-  --use-sage-attention &
+  --normalvram &
 COMFY_PID=$!
 
 cleanup() {
