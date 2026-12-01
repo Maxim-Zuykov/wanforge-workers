@@ -12,6 +12,7 @@ jobs:
   build-workers:
     runs-on: ubuntu-latest
     strategy:
+      fail-fast: false
       matrix:
         include:
           - name: wan22-comfyui
