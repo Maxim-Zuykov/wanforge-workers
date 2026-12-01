@@ -1,43 +1,42 @@
-# Production Headless ComfyUI Worker (RunPod-verified CUDA 12.8 + --normalvram + timm + python3.11-dev)
-FROM nvidia/cuda:12.8.0-devel-ubuntu22.04
+# Production Headless ComfyUI Worker (RunPod PyTorch 2.8.0 + CUDA 12.8.1, no apt-get)
+FROM runpod/pytorch:1.0.2-cu1281-torch280-ubuntu2404
 
 ENV DEBIAN_FRONTEND=noninteractive \
     PYTHONUNBUFFERED=1 \
     PIP_NO_CACHE_DIR=1 \
+    PIP_BREAK_SYSTEM_PACKAGES=1 \
     HF_HUB_ENABLE_HF_TRANSFER=1 \
     COMFY_DIR=/opt/ComfyUI
 
-RUN rm -f /etc/apt/sources.list.d/cuda*.list && apt-get update -o Acquire::Retries=5 && apt-get install -y --no-install-recommends \
-    python3.11 python3.11-dev python3.11-venv python3-pip git ffmpeg libgl1 libglib2.0-0 \
-    curl aria2 ca-certificates build-essential && \
-    rm -rf /var/lib/apt/lists/*
+RUN python3 -c "import importlib.metadata as m; open('/tmp/torch-pin.txt','w').write('\n'.join(f'{p}=={m.version(p)}' for p in ('torch','torchvision','torchaudio')))"
+ENV PIP_CONSTRAINT=/tmp/torch-pin.txt
 
-RUN python3.11 -m venv /opt/venv
-ENV PATH="/opt/venv/bin:$PATH"
-
-RUN pip install --upgrade pip wheel && \
-    pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu128 && \
-    pip install triton sageattention timm httpx boto3 hf-transfer accelerate bitsandbytes
+RUN python3 -m pip install --upgrade pip wheel && \
+    python3 -m pip install --extra-index-url https://download.pytorch.org/whl/cu128 \
+    sageattention==1.0.6 timm httpx boto3 hf-transfer accelerate bitsandbytes addict yapf segment-anything && \
+    (python3 -c "import triton" || python3 -m pip install "triton>=3.2.0,<3.5.0")
 
 RUN git clone --depth=1 https://github.com/comfyanonymous/ComfyUI.git $COMFY_DIR && \
-    pip install -r $COMFY_DIR/requirements.txt
+    python3 -m pip install -r $COMFY_DIR/requirements.txt
 
 WORKDIR $COMFY_DIR
 RUN git clone --depth=1 https://github.com/kijai/ComfyUI-WanVideoWrapper.git custom_nodes/ComfyUI-WanVideoWrapper && \
-    pip install -r custom_nodes/ComfyUI-WanVideoWrapper/requirements.txt && \
+    python3 -m pip install -r custom_nodes/ComfyUI-WanVideoWrapper/requirements.txt && \
     git clone --depth=1 https://github.com/Kosinkadink/ComfyUI-VideoHelperSuite.git custom_nodes/ComfyUI-VideoHelperSuite && \
-    pip install -r custom_nodes/ComfyUI-VideoHelperSuite/requirements.txt && \
+    python3 -m pip install -r custom_nodes/ComfyUI-VideoHelperSuite/requirements.txt && \
     git clone --depth=1 https://github.com/ltdrdata/ComfyUI-Impact-Pack.git custom_nodes/ComfyUI-Impact-Pack && \
-    pip install -r custom_nodes/ComfyUI-Impact-Pack/requirements.txt && \
+    python3 -m pip install -r custom_nodes/ComfyUI-Impact-Pack/requirements.txt && \
     git clone --depth=1 https://github.com/storyicon/comfyui_segment_anything.git custom_nodes/comfyui_segment_anything && \
-    git clone --depth=1 https://github.com/chflame163/ComfyUI_CatVTON_Wrapper.git custom_nodes/ComfyUI_CatVTON_Wrapper
+    git clone --depth=1 https://github.com/chflame163/ComfyUI_CatVTON_Wrapper.git custom_nodes/ComfyUI_CatVTON_Wrapper && \
+    (python3 -c "import cv2" || (python3 -m pip uninstall -y opencv-python && python3 -m pip install opencv-python-headless))
 
 COPY docker/extra_model_paths.yaml $COMFY_DIR/extra_model_paths.yaml
 COPY worker/watchdog.py /opt/worker/watchdog.py
 COPY docker/start.sh /opt/start.sh
 RUN chmod +x /opt/start.sh && \
     bash -n /opt/start.sh && \
-    python3 -c "import torch, torchvision, timm, triton, sageattention; print('BUILD OK:', torch.__version__, 'CUDA:', torch.version.cuda)"
+    python3 -c "import cv2, torch, torchvision, timm, triton, sageattention, segment_anything; print('BUILD OK:', torch.__version__, 'CUDA:', torch.version.cuda)"
 
 EXPOSE 8188
+CMD []
 ENTRYPOINT ["/opt/start.sh"]

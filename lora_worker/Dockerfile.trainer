@@ -1,27 +1,24 @@
-# One-off Serverless LoRA Training Worker (kohya-ss Musubi Tuner)
-FROM nvidia/cuda:12.8.0-devel-ubuntu22.04
+# One-off Serverless LoRA Training Worker (RunPod PyTorch 2.8.0 + CUDA 12.8.1, no apt-get)
+FROM runpod/pytorch:1.0.2-cu1281-torch280-ubuntu2404
 
 ENV DEBIAN_FRONTEND=noninteractive \
     PYTHONUNBUFFERED=1 \
-    PIP_NO_CACHE_DIR=1
+    PIP_NO_CACHE_DIR=1 \
+    PIP_BREAK_SYSTEM_PACKAGES=1
 
-RUN rm -f /etc/apt/sources.list.d/cuda*.list && apt-get update -o Acquire::Retries=5 && apt-get install -y --no-install-recommends \
-    python3.11 python3.11-venv python3-pip git ffmpeg libgl1 libglib2.0-0 ca-certificates && \
-    rm -rf /var/lib/apt/lists/*
+RUN python3 -c "import importlib.metadata as m; open('/tmp/torch-pin.txt','w').write('\n'.join(f'{p}=={m.version(p)}' for p in ('torch','torchvision','torchaudio')))"
+ENV PIP_CONSTRAINT=/tmp/torch-pin.txt
 
-RUN python3.11 -m venv /opt/venv
-ENV PATH="/opt/venv/bin:$PATH"
-
-RUN pip install --upgrade pip wheel && \
-    pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu128 && \
-    pip install accelerate bitsandbytes boto3 httpx transformers pillow tomlkit
+RUN python3 -m pip install --upgrade pip wheel && \
+    python3 -m pip install accelerate bitsandbytes boto3 httpx transformers pillow tomlkit
 
 WORKDIR /opt/trainer
 RUN git clone --depth=1 https://github.com/kohya-ss/musubi-tuner.git /opt/trainer/musubi-tuner && \
-    pip install -e /opt/trainer/musubi-tuner
+    python3 -m pip install -e /opt/trainer/musubi-tuner
 
 COPY lora_worker/caption_vlm.py /opt/trainer/caption_vlm.py
 COPY lora_worker/train_job.py /opt/trainer/train_job.py
 COPY lora_worker/dataset_config.toml /opt/trainer/dataset_config.toml
 
+CMD []
 ENTRYPOINT ["python3", "/opt/trainer/train_job.py"]
