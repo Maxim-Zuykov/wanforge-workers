@@ -36,6 +36,8 @@ RUN git clone --depth=1 https://github.com/kijai/ComfyUI-WanVideoWrapper.git cus
     git clone --depth=1 https://github.com/storyicon/comfyui_segment_anything.git custom_nodes/comfyui_segment_anything && \
     git clone --depth=1 https://github.com/chflame163/ComfyUI_CatVTON_Wrapper.git custom_nodes/ComfyUI_CatVTON_Wrapper
 
+RUN python3 -c "import torch, timm; print('FINAL TORCH:', torch.__version__, torch.version.cuda); assert '13.' in (torch.version.cuda or '')"
+
 COPY docker/extra_model_paths.yaml $COMFY_DIR/extra_model_paths.yaml
 COPY worker/watchdog.py /opt/worker/watchdog.py
 COPY docker/start.sh /opt/start.sh
