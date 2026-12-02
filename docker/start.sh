@@ -14,6 +14,7 @@ mkdir -p "${VOLUME_ROOT}/loras" /tmp/comfy_output /tmp/hf_cache /tmp/xdg_cache
 export HF_HOME="/tmp/hf_cache"
 export XDG_CACHE_HOME="/tmp/xdg_cache"
 
+mkdir -p "${COMFY_DIR}/models/loras"
 rm -rf "${COMFY_DIR}/models/loras/user_loras"
 ln -sfn "${VOLUME_ROOT}/loras" "${COMFY_DIR}/models/loras/user_loras"
 
@@ -25,8 +26,7 @@ python3 main.py \
   --listen 0.0.0.0 \
   --port "${COMFY_PORT}" \
   --disable-auto-launch \
-  --output-directory /tmp/comfy_output \
-  --normalvram &
+  --output-directory /tmp/comfy_output &
 COMFY_PID=$!
 
 cleanup() {

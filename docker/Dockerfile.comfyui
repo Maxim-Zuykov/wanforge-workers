@@ -35,6 +35,7 @@ COPY worker/watchdog.py /opt/worker/watchdog.py
 COPY docker/start.sh /opt/start.sh
 RUN chmod +x /opt/start.sh && \
     bash -n /opt/start.sh && \
+    python3 /opt/ComfyUI/main.py --help >/dev/null && \
     python3 -c "import cv2, torch, torchvision, timm, triton, sageattention, segment_anything; print('BUILD OK:', torch.__version__, 'CUDA:', torch.version.cuda)"
 
 EXPOSE 8188
