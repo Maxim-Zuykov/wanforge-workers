@@ -17,7 +17,43 @@ export HF_HUB_ENABLE_HF_TRANSFER=1
 
 mkdir -p "${COMFY_DIR}/models/loras"
 rm -rf "${COMFY_DIR}/models/loras/user_loras"
-ln -sfn "${VOLUME_ROOT}/loras" "${COMFY_DIR}/models/loras/user_loras"
+mkdir -p "/tmp/local_models/loras/user_loras"
+ln -sfn "/tmp/local_models/loras/user_loras" "${COMFY_DIR}/models/loras/user_loras"
+
+python3 - << 'PY_LORA_SYNC'
+import os
+from pathlib import Path
+dst_dir = Path("/tmp/local_models/loras/user_loras")
+vol_dir = Path(os.getenv("VOLUME_ROOT", "/runpod-volume")) / "loras"
+if vol_dir.exists():
+    for f in vol_dir.glob("*.safetensors"):
+        t = dst_dir / f.name
+        if not t.exists():
+            try:
+                t.symlink_to(f)
+            except Exception:
+                pass
+bucket, endpoint = os.getenv("R2_BUCKET", ""), os.getenv("R2_ENDPOINT", "")
+ak, sk = os.getenv("R2_ACCESS_KEY_ID", ""), os.getenv("R2_SECRET_ACCESS_KEY", "")
+if bucket and endpoint and ak and sk:
+    try:
+        import boto3
+        s3 = boto3.client("s3", endpoint_url=endpoint, aws_access_key_id=ak, aws_secret_access_key=sk)
+        for page in s3.get_paginator("list_objects_v2").paginate(Bucket=bucket, Prefix="loras/"):
+            for obj in page.get("Contents", []):
+                key = obj["Key"]
+                if not key.endswith(".safetensors"):
+                    continue
+                name = Path(key).name
+                dst = dst_dir / name
+                if dst.is_symlink():
+                    dst.unlink()
+                if not dst.exists() or dst.stat().st_size != obj.get("Size", -1):
+                    print(f"[STAGE] Downloading LoRA from R2: {name}...", flush=True)
+                    s3.download_file(bucket, key, str(dst))
+    except Exception as exc:
+        print(f"[STAGE] R2 LoRA sync skipped ({exc})", flush=True)
+PY_LORA_SYNC
 mkdir -p "${VOLUME_ROOT}/models/catvton" "${VOLUME_ROOT}/models/grounding-dino"
 rm -rf "${COMFY_DIR}/models/CatVTON" "${COMFY_DIR}/models/grounding-dino"
 ln -sfn "${VOLUME_ROOT}/models/catvton" "${COMFY_DIR}/models/CatVTON"

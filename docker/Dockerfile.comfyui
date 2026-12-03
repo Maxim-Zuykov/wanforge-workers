@@ -32,6 +32,11 @@ RUN git clone --depth=1 https://github.com/kijai/ComfyUI-WanVideoWrapper.git cus
     git clone --depth=1 https://github.com/chflame163/ComfyUI_CatVTON_Wrapper.git custom_nodes/ComfyUI_CatVTON_Wrapper && \
     (python3 -c "import cv2" || (python3 -m pip uninstall -y opencv-python && python3 -m pip install opencv-python-headless))
 
+# RIFE VFI (2x GPU frame interpolation 16fps -> 32fps) in separate cached layer
+RUN git clone --depth=1 https://github.com/Fannovel16/ComfyUI-Frame-Interpolation.git custom_nodes/ComfyUI-Frame-Interpolation && \
+    python3 -m pip install kornia packaging && \
+    python3 -c "import sys; sys.path.insert(0, '/opt/ComfyUI'); sys.path.insert(0, '/opt/ComfyUI/custom_nodes/ComfyUI-Frame-Interpolation'); from vfi_models.rife import RIFE_VFI; print('RIFE VFI OK:', list(RIFE_VFI.INPUT_TYPES()['required'].keys()))"
+
 COPY docker/extra_model_paths.yaml $COMFY_DIR/extra_model_paths.yaml
 COPY worker/watchdog.py /opt/worker/watchdog.py
 COPY docker/start.sh /opt/start.sh
