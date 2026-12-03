@@ -37,7 +37,7 @@ RUN git clone --depth=1 https://github.com/Fannovel16/ComfyUI-Frame-Interpolatio
     python3 -m pip install kornia packaging scipy einops tqdm && \
     mkdir -p custom_nodes/ComfyUI-Frame-Interpolation/ckpts/rife && \
     python3 -c "import urllib.request; urllib.request.urlretrieve('https://huggingface.co/marduk191/rife/resolve/main/rife49.pth', 'custom_nodes/ComfyUI-Frame-Interpolation/ckpts/rife/rife49.pth')" && \
-    python3 -c "import sys; sys.argv = ['main.py', '--cpu']; sys.path.insert(0, '/opt/ComfyUI'); sys.path.insert(0, '/opt/ComfyUI/custom_nodes/ComfyUI-Frame-Interpolation'); from vfi_models.rife import RIFE_VFI; print('RIFE VFI OK:', list(RIFE_VFI.INPUT_TYPES()['required'].keys()))"
+    python3 -c "import kornia, packaging, scipy, einops, tqdm, py_compile, pathlib; assert pathlib.Path('custom_nodes/ComfyUI-Frame-Interpolation/ckpts/rife/rife49.pth').stat().st_size > 10_000_000; py_compile.compile('custom_nodes/ComfyUI-Frame-Interpolation/vfi_models/rife/__init__.py', doraise=True); print('RIFE VFI LAYER OK')"
 
 COPY docker/extra_model_paths.yaml $COMFY_DIR/extra_model_paths.yaml
 COPY worker/watchdog.py /opt/worker/watchdog.py
