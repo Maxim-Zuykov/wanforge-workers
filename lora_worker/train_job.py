@@ -83,6 +83,7 @@ def run_training(character_id: str, max_steps: int, lora_rank: int) -> Path:
             "--network_alpha", str(lora_rank // 2),
             "--max_train_steps", str(max_steps),
             "--sdpa",
+            "--blocks_to_swap", "10" if __import__("torch").cuda.get_device_properties(0).total_memory < 28 * 1024**3 else "0",
             "--output_dir", str(OUT_DIR),
             "--output_name", character_id,
         ],
@@ -158,7 +159,7 @@ def main() -> None:
 
         VOLUME_LORAS_DIR.mkdir(parents=True, exist_ok=True)
         final_name = f"{character_id}.safetensors"
-        shutil.copy2(safetensors_path, VOLUME_LORAS_DIR / final_name)
+        shutil.copyfile(safetensors_path, VOLUME_LORAS_DIR / final_name)
 
         r2_key = f"loras/{final_name}"
         s3.upload_file(str(safetensors_path), bucket, r2_key)

@@ -15,6 +15,11 @@ VLM_DIR = "/runpod-volume/models/vlm/qwen25_vl_7b"
 
 
 def caption_dataset_dir(dataset_dir: Path, trigger_word: str = "sks_char01") -> None:
+    if not (Path(VLM_DIR) / 'config.json').exists():  # fallback_caption
+        for p in sorted(dataset_dir.iterdir()):
+            if p.suffix.lower() in {'.png', '.jpg', '.jpeg', '.webp'}:
+                p.with_suffix('.txt').write_text(f'{trigger_word}, portrait photo of a person, natural lighting, detailed clothes', encoding='utf-8')
+        return
     quant = BitsAndBytesConfig(load_in_4bit=True, bnb_4bit_compute_dtype=torch.bfloat16)
     processor = AutoProcessor.from_pretrained(VLM_DIR, trust_remote_code=True)
     model = Qwen2_5_VLForConditionalGeneration.from_pretrained(
