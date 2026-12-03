@@ -33,5 +33,5 @@ jobs:
           file: ${{ matrix.dockerfile }}
           push: true
           tags: ghcr.io/maxim-zuykov/${{ matrix.name }}:latest
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          cache-from: type=gha,scope=${{ matrix.name }}
+          cache-to: type=gha,scope=${{ matrix.name }},mode=max
