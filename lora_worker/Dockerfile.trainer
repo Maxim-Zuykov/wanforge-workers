@@ -10,7 +10,7 @@ RUN python3 -c "import importlib.metadata as m; open('/tmp/torch-pin.txt','w').w
 ENV PIP_CONSTRAINT=/tmp/torch-pin.txt
 
 RUN python3 -m pip install --upgrade pip wheel && \
-    python3 -m pip install accelerate bitsandbytes boto3 httpx transformers pillow tomlkit
+    python3 -m pip install accelerate bitsandbytes boto3 httpx transformers pillow tomlkit hf-transfer
 
 WORKDIR /opt/trainer
 RUN git clone --depth=1 https://github.com/kohya-ss/musubi-tuner.git /opt/trainer/musubi-tuner && \

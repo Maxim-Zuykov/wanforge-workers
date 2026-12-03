@@ -27,6 +27,7 @@ RUN git clone --depth=1 https://github.com/kijai/ComfyUI-WanVideoWrapper.git cus
     git clone --depth=1 https://github.com/ltdrdata/ComfyUI-Impact-Pack.git custom_nodes/ComfyUI-Impact-Pack && \
     python3 -m pip install -r custom_nodes/ComfyUI-Impact-Pack/requirements.txt && \
     git clone --depth=1 https://github.com/storyicon/comfyui_segment_anything.git custom_nodes/comfyui_segment_anything && \
+    python3 -c "from pathlib import Path; p = Path('custom_nodes/comfyui_segment_anything/local_groundingdino/models/GroundingDINO/bertwarper.py'); t = p.read_text(); a, b, c = 'self.get_extended_attention_mask = bert_model.get_extended_attention_mask', 'self.invert_attention_mask = bert_model.invert_attention_mask', 'self.get_head_mask = bert_model.get_head_mask'; assert a in t and b in t and c in t; t = t.replace(a, 'self.get_extended_attention_mask = lambda m, s, d=None: (1.0 - (m[:, None, None, :] if m.dim() == 2 else m[:, None, :, :]).to(dtype=torch.float32)) * torch.finfo(torch.float32).min').replace(b, 'self.invert_attention_mask = lambda m: (1.0 - m[:, None, None, :].to(dtype=torch.float32)) * torch.finfo(torch.float32).min').replace(c, 'self.get_head_mask = lambda h, n: [None] * n if h is None else h'); p.write_text(t); print('PATCHED BERTWARPER OK')" && \
     git clone --depth=1 https://github.com/chflame163/ComfyUI_CatVTON_Wrapper.git custom_nodes/ComfyUI_CatVTON_Wrapper && \
     (python3 -c "import cv2" || (python3 -m pip uninstall -y opencv-python && python3 -m pip install opencv-python-headless))
 

@@ -18,6 +18,26 @@ export HF_HUB_ENABLE_HF_TRANSFER=1
 mkdir -p "${COMFY_DIR}/models/loras"
 rm -rf "${COMFY_DIR}/models/loras/user_loras"
 ln -sfn "${VOLUME_ROOT}/loras" "${COMFY_DIR}/models/loras/user_loras"
+mkdir -p "${VOLUME_ROOT}/models/catvton" "${VOLUME_ROOT}/models/grounding-dino"
+rm -rf "${COMFY_DIR}/models/CatVTON" "${COMFY_DIR}/models/grounding-dino"
+ln -sfn "${VOLUME_ROOT}/models/catvton" "${COMFY_DIR}/models/CatVTON"
+ln -sfn "${VOLUME_ROOT}/models/grounding-dino" "${COMFY_DIR}/models/grounding-dino"
+
+python3 - << 'PY_VTON'
+import os
+from pathlib import Path
+cat_dir = Path(os.getenv("VOLUME_ROOT", "/runpod-volume")) / "models/catvton"
+try:
+    from huggingface_hub import snapshot_download
+    if not (cat_dir / "stable-diffusion-inpainting/unet/config.json").exists():
+        print("[STAGE] Downloading stable-diffusion-inpainting for CatVTON...", flush=True)
+        snapshot_download("booksforcharlie/stable-diffusion-inpainting", local_dir=str(cat_dir / "stable-diffusion-inpainting"), allow_patterns=["*.json", "scheduler/*", "unet/*"])
+    if not (cat_dir / "sd-vae-ft-mse/config.json").exists():
+        print("[STAGE] Downloading sd-vae-ft-mse for CatVTON...", flush=True)
+        snapshot_download("stabilityai/sd-vae-ft-mse", local_dir=str(cat_dir / "sd-vae-ft-mse"))
+except Exception as exc:
+    print(f"[STAGE] CatVTON base check skipped ({exc})", flush=True)
+PY_VTON
 
 python3 - << 'PY'
 import os, shutil, time

@@ -53,7 +53,7 @@ def run_training(character_id: str, max_steps: int, lora_rank: int) -> Path:
         [
             "python3", "/opt/trainer/musubi-tuner/wan_cache_latents.py",
             "--dataset_config", "/opt/trainer/dataset_config.toml",
-            "--vae", "/runpod-volume/models/diffusion_models/Wan2_1_VAE_bf16.safetensors",
+            "--vae", "/runpod-volume/models/vae/Wan2_1_VAE_bf16.safetensors",
         ],
         check=True,
     )
@@ -61,7 +61,7 @@ def run_training(character_id: str, max_steps: int, lora_rank: int) -> Path:
         [
             "python3", "/opt/trainer/musubi-tuner/wan_cache_text_encoder_outputs.py",
             "--dataset_config", "/opt/trainer/dataset_config.toml",
-            "--t5", "/runpod-volume/models/diffusion_models/umt5-xxl-enc-fp8_e4m3fn.safetensors",
+            "--t5", "/runpod-volume/models/text_encoders/umt5-xxl-enc-fp8_e4m3fn.safetensors",
         ],
         check=True,
     )
@@ -70,7 +70,7 @@ def run_training(character_id: str, max_steps: int, lora_rank: int) -> Path:
         [
             "accelerate", "launch", "--num_cpu_threads_per_process", "4",
             "/opt/trainer/musubi-tuner/wan_train_network.py",
-            "--task", "i2v-14B",
+            "--task", "i2v-A14B",
             "--dit", "/runpod-volume/models/diffusion_models/Wan2_2-I2V-A14B-HIGH_fp8_e4m3fn_scaled_KJ.safetensors",
             "--dataset_config", "/opt/trainer/dataset_config.toml",
             "--mixed_precision", "bf16",
@@ -131,6 +131,9 @@ def destroy_self_pod() -> None:
 
 
 def main() -> None:
+    if not Path('/runpod-volume/models').exists() and Path('/workspace/models').exists():
+        Path('/runpod-volume').symlink_to('/workspace')
+    os.environ.setdefault('HF_HOME', '/tmp/hf_cache')
     job_id = os.environ["JOB_ID"]
     character_id = os.environ["CHARACTER_ID"]
     trigger_word = os.getenv("TRIGGER_WORD", "sks_char01")
